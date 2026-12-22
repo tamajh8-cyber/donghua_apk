@@ -1,7 +1,11 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+}
+
 android {
     namespace 'com.donghua.kultivasi'
     compileSdk 34
+
     defaultConfig {
         applicationId "com.donghua.kultivasi"
         minSdk 23
@@ -9,7 +13,25 @@ android {
         versionCode 1
         versionName "1.0"
     }
+
+    signingConfigs {
+        release {
+            storeFile file("release.jks")
+            storePassword "123456"
+            keyAlias "donghua"
+            keyPassword "123456"
+        }
+    }
+
     buildTypes {
-        release { minifyEnabled false }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 }
