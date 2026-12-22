@@ -5,7 +5,6 @@
 
     <application
         android:label="Kultivasi Donghua 3D"
-        android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true">
         <activity
