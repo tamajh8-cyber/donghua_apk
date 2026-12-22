@@ -14,7 +14,7 @@ jobs:
           keytool -genkey -v -keystore release.keystore -alias donghua_key -keyalg RSA -keysize 2048 -validity 10000 -storepass donghua123 -keypass donghua123 -dname "CN=DonghuaDev, OU=Game, O=Kultivasi, L=ID, ST=ID, C=ID"
           gradle wrapper --gradle-version 8.2
           chmod +x gradlew
-          gradle assembleRelease
+          ./gradlew assembleRelease
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
           $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-release-aligned.apk
           $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass pass:donghua123 --out Kultivasi-Donghua-3D-Release.apk app-release-aligned.apk
