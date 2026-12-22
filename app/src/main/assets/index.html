@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kultivasi Donghua 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body { overflow: hidden; background: #070b19; font-family: sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #rotate-warning { position: fixed; inset: 0; background: #050811; z-index: 999; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  #rotate-warning h2 { color: #00f5d4; font-size: 20px; margin-bottom: 8px; }
+  @media screen and (orientation: portrait) { #rotate-warning { display: flex; } }
+  #login-screen { position: fixed; inset: 0; background: radial-gradient(circle, #14213d 0%, #050811 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; padding: 10px; }
+  #login-screen h1 { color: #00f5d4; text-shadow: 0 0 15px #00f5d4; margin-bottom: 6px; font-size: 17px; }
+  .login-wrap { display: flex; gap: 12px; align-items: stretch; max-width: 96vw; }
+  .login-box { background: rgba(15, 23, 42, 0.9); border: 1px solid #1e293b; padding: 10px; border-radius: 10px; }
+  #nick-input { padding: 7px 10px; border-radius: 8px; border: 1px solid #00f5d4; background: rgba(0,0,0,0.6); color: #fff; font-size: 12px; width: 100%; text-align: center; margin-bottom: 8px; outline: none; user-select: text; -webkit-user-select: text; }
+  .char-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; width: 340px; }
+  .char-card { padding: 6px 4px; border-radius: 8px; border: 1.5px solid #334155; background: rgba(15, 23, 42, 0.9); text-align: center; cursor: pointer; }
+  .char-card.selected { border-color: #00f5d4; background: rgba(0, 245, 212, 0.16); }
+  .char-card h4 { font-size: 10px; color: #fee440; margin-bottom: 2px; }
+  .char-card span { font-size: 8.5px; color: #cbd5e1; display: block; }
+  #start-btn { width: 100%; padding: 8px; border-radius: 8px; border: none; background: linear-gradient(45deg, #00f5d4, #00bbf9); color: #050811; font-weight: bold; font-size: 12px; cursor: pointer; }
+  .saved-acc-list { width: 195px; max-height: 225px; overflow-y: auto; }
+  .acc-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; background: #020617; border: 1px solid #334155; border-radius: 6px; margin-bottom: 5px; font-size: 10px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+  .top-left { position: absolute; top: 8px; left: 8px; background: rgba(10, 15, 30, 0.88); padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(0,245,212,0.35); display: flex; align-items: center; gap: 8px; pointer-events: auto; cursor: pointer; }
+  .avatar-frame { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: #0f172a; border: 3px solid #00f5d4; flex-shrink: 0; }
+  .realm-badge { color: #fee440; font-weight: bold; font-size: 10.5px; }
+  .cp-badge { color: #f97316; font-weight: bold; font-size: 9.5px; }
+  .skin-badge { color: #e879f9; font-size: 9px; font-weight: bold; }
+  .stat-text { font-size: 9px; color: #cbd5e1; margin-top: 1px; }
+  .bar-bg { width: 130px; height: 4px; background: #1e293b; border-radius: 4px; margin-top: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #00f5d4, #00bbf9); width: 10%; }
+  .top-right { position: absolute; top: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 66%; pointer-events: auto; }
+  .hud-btn { padding: 5px 7px; border-radius: 7px; border: 1px solid #00f5d4; background: rgba(10, 15, 30, 0.88); color: #00f5d4; font-weight: bold; font-size: 9px; cursor: pointer; }
+  .hud-btn.active { background: #00f5d4; color: #050811; }
+  .hud-btn.gold-btn { border-color: #fbbf24; color: #fbbf24; }
+  .hud-btn.owner-btn { border-color: #ef4444; background: rgba(127, 29, 29, 0.85); color: #fecaca; }
+  #world-chat { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: 265px; max-width: 42vw; background: rgba(7, 11, 25, 0.72); border: 1px solid rgba(0, 245, 212, 0.35); border-radius: 8px; padding: 5px; pointer-events: auto; }
+  #chat-messages { height: 46px; overflow-y: auto; font-size: 10px; line-height: 1.3; margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
+  .chat-guild { color: #38bdf8; font-weight: bold; }
+  .chat-name { color: #fee440; font-weight: bold; }
+  .chat-input-row { display: flex; gap: 4px; }
+  #chat-in { flex: 1; padding: 4px 6px; border-radius: 5px; border: 1px solid #334155; background: rgba(2, 6, 23, 0.9); color: #fff; font-size: 10px; outline: none; user-select: text; -webkit-user-select: text; }
+  #chat-send { padding: 4px 8px; border-radius: 5px; border: none; background: #00f5d4; color: #050811; font-weight: bold; font-size: 10px; cursor: pointer; }
+  #joy-zone { position: absolute; bottom: 16px; left: 18px; width: 92px; height: 92px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 1px solid rgba(0,245,212,0.3); pointer-events: auto; }
+  #joy-stick { position: absolute; top: 27px; left: 27px; width: 38px; height: 38px; border-radius: 50%; background: rgba(0,245,212,0.7); }
+  .actions { position: absolute; bottom: 16px; right: 18px; display: flex; gap: 8px; pointer-events: auto; }
+  .act-btn { width: 52px; height: 52px; border-radius: 50%; border: 2px solid #00f5d4; background: rgba(0, 245, 212, 0.2); color: #fff; font-weight: bold; font-size: 9px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  #loot-log { position: absolute; bottom: 114px; left: 15px; font-size: 11px; color: #fee440; text-shadow: 1px 1px 2px #000; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 60; pointer-events: auto; }
+  .modal-box { background: #0f172a; border: 1px solid #00f5d4; border-radius: 12px; padding: 14px; width: 410px; max-width: 94%; max-height: 88vh; overflow-y: auto; }
+  .modal-box h3 { color: #00f5d4; margin-bottom: 8px; font-size: 14px; border-bottom: 1px solid #1e293b; padding-bottom: 5px; }
+  .row-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 11px; gap: 6px; }
+  .mini-btn { padding: 4px 8px; background: #fee440; color: #000; border: none; border-radius: 5px; font-weight: bold; font-size: 10px; cursor: pointer; white-space: nowrap; }
+  .mini-btn.blue { background: #38bdf8; }
+  .mini-btn.red { background: #ef4444; color: #fff; }
+  .mini-btn.equipped { background: #10b981; color: #fff; }
+  .mini-btn.locked { background: #334155; color: #94a3b8; }
+  .text-in { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid #334155; background: #020617; color: #fff; font-size: 11px; user-select: text; -webkit-user-select: text; margin-bottom: 6px; }
+  .daily-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .day-card { background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 6px; text-align: center; font-size: 10px; }
+</style>
+</head>
+<body>
+<div id="rotate-warning"><h2>📱 MIRINGKAN LAYAR HP KAMU</h2><p>Wajib dimainkan dalam posisi layar miring (Landscape).</p></div>
+<div id="login-screen">
+  <h1>⚔️ ALAM KULTIVASI DONGHUA 3D</h1>
+  <div class="login-wrap">
+    <div class="login-box">
+      <input type="text" id="nick-input" placeholder="Nama Pendekar..." maxlength="14">
+      <div class="char-grid">
+        <div class="char-card selected" id="card-wanglin" onclick="selectHero('wanglin')"><h4>🗡️ Wang Lin</h4><span>Pria • Pedang Iblis</span></div>
+        <div class="char-card" id="card-spearman" onclick="selectHero('spearman')"><h4>🔱 Ksatria Tombak</h4><span>Pria • Tombak Naga</span></div>
+        <div class="char-card" id="card-xuner" onclick="selectHero('xuner')"><h4>🌸 Dewi Xun'er</h4><span>Wanita • Teratai</span></div>
+        <div class="char-card" id="card-limuwan" onclick="selectHero('limuwan')"><h4>❄️ Ratu Li Muwan</h4><span>Wanita • Salju</span></div>
+        <div class="char-card" id="card-medusa" onclick="selectHero('medusa')"><h4>🔥 Ratu Medusa</h4><span>Wanita • Phoenix</span></div>
+        <div class="char-card" id="card-moonfairy" onclick="selectHero('moonfairy')"><h4>🌙 Peri Bulan</h4><span>Wanita • Ungu</span></div>
+      </div>
+      <button id="start-btn" onclick="loginAsGuest()">👤 MAIN AKUN GUEST (TAMU)</button>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button style="flex:1;padding:7px;border-radius:7px;border:none;background:#ea4335;color:#fff;font-weight:bold;font-size:11px;" onclick="loginWithProvider('google')">🔴 Google</button>
+        <button style="flex:1;padding:7px;border-radius:7px;border:none;background:#1877f2;color:#fff;font-weight:bold;font-size:11px;" onclick="loginWithProvider('facebook')">🔵 Facebook</button>
+      </div>
+    </div>
+    <div class="login-box">
+      <div style="font-size:11px;color:#fee440;font-weight:bold;margin-bottom:6px;text-align:center;">🔄 Akun Tersimpan</div>
+      <div class="saved-acc-list" id="saved-accounts-box"></div>
+    </div>
+  </div>
+</div>
+<div id="hud">
+  <div class="top-left" onclick="openModal('profile-modal')">
+    <div class="avatar-frame" id="hud-avatar">🗡️</div>
+    <div>
+      <div class="realm-badge" id="realm-txt">Wang Lin • LV.1/9999</div>
+      <div class="cp-badge" id="cp-txt">🔥 CP: 500 • [TIAN_NI]</div>
+      <div class="skin-badge" id="skin-txt">🌱 Murid Sekte • 🐉 Pet [C 0⭐]</div>
+      <div class="stat-text" id="stat-txt">HP: 100 | ATK: 45 | 🪙 500 | 💰 250</div>
+      <div class="bar-bg"><div class="bar-fill" id="qi-bar"></div></div>
+    </div>
+  </div>
+  <div class="top-right">
+    <button class="hud-btn owner-btn" onclick="openModal('owner-modal')">👑 OWNER</button>
+    <button class="hud-btn gold-btn" onclick="openModal('map-modal')">🗺️ MAP</button>
+    <button class="hud-btn gold-btn" onclick="checkFeatureUnlock(5,'Tempa Gear')&&openModal('gear-modal')">🛡️ GEAR</button>
+    <button class="hud-btn gold-btn" onclick="checkFeatureUnlock(10,'Gacha')&&openModal('gacha-modal')">🎰 GACHA</button>
+    <button class="hud-btn gold-btn" onclick="checkFeatureUnlock(10,'Baju Zirah')&&openModal('skin-modal')">👗 BAJU</button>
+    <button class="hud-btn gold-btn" onclick="openModal('weapon-modal')">⚔️ SENJATA</button>
+    <button class="hud-btn gold-btn" onclick="checkFeatureUnlock(15,'Pet Naga')&&openModal('pet-modal')">🐉 PET</button>
+    <button class="hud-btn gold-btn" onclick="checkFeatureUnlock(20,'Kendaraan')&&openModal('mount-modal')">🛸 MOUNT</button>
+    <button class="hud-btn gold-btn" onclick="openModal('aura-modal')">✨ AURA</button>
+    <button class="hud-btn gold-btn" onclick="openModal('title-modal')">🎖️ TITEL</button>
+    <button class="hud-btn gold-btn" onclick="checkFeatureUnlock(30,'Sekte')&&openModal('guild-modal')">🏯 SEKTE</button>
+    <button class="hud-btn gold-btn" onclick="checkFeatureUnlock(50,'Pernikahan')&&openModal('marry-modal')">💍 NIKAH</button>
+    <button class="hud-btn gold-btn" onclick="openModal('rank-modal')">🏆 RANK</button>
+    <button class="hud-btn gold-btn" onclick="openModal('daily-modal')">📅 HARIAN</button>
+    <button class="hud-btn" id="auto-btn">⚡ AUTO</button>
+    <button class="hud-btn" onclick="openModal('settings-modal')">⚙️ ATUR</button>
+  </div>
+  <div id="world-chat">
+    <div id="chat-messages"><div class="chat-line"><span class="chat-guild">[SISTEM]</span> Selamat datang di Alam Kultivasi Donghua 3D!</div></div>
+    <div class="chat-input-row"><input type="text" id="chat-in" placeholder="Chat dunia..." maxlength="80" onkeydown="if(event.key==='Enter')sendWorldChat()"><button id="chat-send" onclick="sendWorldChat()">Kirim</button></div>
+  </div>
+  <div id="loot-log"></div>
+  <div id="joy-zone"><div id="joy-stick"></div></div>
+  <div class="actions">
+    <div class="act-btn" style="border-color:#38bdf8;" onclick="toggleMountRiding()">🛸 NAIK<br>MOUNT</div>
+    <div class="act-btn" id="skill-btn">JURUS<br>ULTIMATE</div>
+    <div class="act-btn" id="atk-btn" style="width:60px;height:60px;border-color:#fee440;">TEBAS<br>QI</div>
+  </div>
+</div>
+<!-- MODALS -->
+<div class="modal-bg" id="owner-modal"><div class="modal-box" style="border-color:#ef4444;"><h3 style="color:#ef4444;">👑 Panel Owner (Kode: KULTIVASI999)</h3><div id="owner-lock-box"><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="password" id="owner-pass-in" class="text-in" style="margin:0;" placeholder="Masukkan KULTIVASI999..."><button class="mini-btn red" onclick="unlockOwner()">Buka</button></div></div><div id="owner-controls" style="display:none;"><div style="background:#020617;border:1px solid #fbbf24;padding:8px;border-radius:8px;margin-bottom:8px;"><div style="font-size:11px;color:#fee440;font-weight:bold;margin-bottom:5px;">🎁 Pusat Gift Owner (Koin, Baju, Senjata, Pet & Aura)</div><input type="text" id="owner-target-id" class="text-in" style="margin-bottom:5px;" placeholder="Tempel ID Pemain..."><div style="display:flex;gap:4px;margin-bottom:5px;"><select id="owner-gift-category" class="text-in" style="margin:0;flex:1.4;" onchange="updateOwnerGiftOptions()"><option value="gold">💰 Koin Emas</option><option value="silver">🪙 Koin Perak</option><option value="skin">👗 Baju Zirah</option><option value="weapon">⚔️ Senjata</option><option value="pet">🐉 Pet Naga</option><option value="mount">🛸 Kendaraan</option><option value="aura">✨ Aura Dewa</option></select><input type="number" id="owner-gift-amt" class="text-in" style="margin:0;flex:1;" value="5000"><select id="owner-gift-item-id" class="text-in" style="margin:0;flex:1.5;display:none;"></select></div><button class="mini-btn equipped" style="width:100%;padding:6px;" onclick="ownerSendUniversalGift()">🚀 Kirim Hadiah Sekarang</button></div><div id="owner-player-list" style="margin-bottom:8px;"></div></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="map-modal"><div class="modal-box"><h3>🗺️ Peta Teleportasi Dungeon (10 Tingkat Monster)</h3><div id="dungeon-list" style="margin-bottom:8px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="gear-modal"><div class="modal-box"><h3>🛡️ Tempa Gear B1-B10 (Perak: <span id="gear-silver-cnt">500</span> 🪙)</h3><div style="background:#020617;border:1px solid #38bdf8;padding:6px;border-radius:7px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:10px;"><span>Tukar Koin Emas ke Perak:</span><button class="mini-btn blue" onclick="exchangeGoldToSilver()">50 💰 ➔ 300 🪙</button></div><div id="gear-list" style="margin-bottom:8px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="pet-modal"><div class="modal-box"><h3>🐉 Pet Mitologi & Evolusi 5 Bintang (C ➔ RAJA)</h3><div style="background:#020617;border:1px solid #fbbf24;padding:8px;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;"><div><b style="color:#fee440;" id="pet-lv-title">Level Pet: Lv.1</b><br><span style="font-size:10px;color:#00f5d4;" id="pet-lv-bonus">Bonus Pet</span></div><button class="mini-btn" id="up-pet-btn" onclick="upgradePetLevel()">⬆️ Naikkan Lv</button></div><div style="background:#1e1b4b;border:1px solid #f43f5e;padding:8px;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><div><b style="color:#fda4af;" id="pet-rank-title">Tingkatan: Rank C</b><br><span style="font-size:10px;color:#fde047;" id="pet-rank-desc">Isi 5 Bintang</span></div><button class="mini-btn red" id="evolve-pet-btn" onclick="evolvePetRank()">⭐ +1 Bintang</button></div><div id="pet-skin-list" style="margin-bottom:8px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="aura-modal"><div class="modal-box"><h3>✨ Evolusi Aura (Lv.50 ➔ Lv.500 Raja Kegelapan)</h3><div id="aura-list" style="margin-bottom:8px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="title-modal"><div class="modal-box"><h3>🎖️ Gelar & Titel Kemuliaan</h3><div id="title-summary-box" style="background:#020617;border:1px solid #00f5d4;padding:8px;border-radius:8px;margin-bottom:8px;font-size:11px;"></div><div id="title-list" style="margin-bottom:8px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="marry-modal"><div class="modal-box" style="border-color:#f472b6;"><h3 style="color:#f472b6;">💍 Aula Pernikahan Kultivasi (Lv.50+)</h3><div id="marry-status-box" style="background:#020617;border:1px solid #f472b6;padding:8px;border-radius:8px;margin-bottom:8px;font-size:11px;"></div><div id="marry-candidate-list" style="margin-bottom:8px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="rank-modal"><div class="modal-box"><h3>🏆 Leaderboard Live (Otomatis Menyalip)</h3><div id="rank-list" style="margin-bottom:8px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="skin-modal"><div class="modal-box"><h3>👗 Lemari Baju Zirah Donghua</h3><div id="skin-list"></div><button class="hud-btn" style="width:100%;margin-top:8px;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="weapon-modal"><div class="modal-box"><h3>⚔️ Koleksi Senjata Pedang & Tombak</h3><div id="weapon-list"></div><button class="hud-btn" style="width:100%;margin-top:8px;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="mount-modal"><div class="modal-box"><h3>🛸 Kendaraan Terbang Dewa</h3><div id="mount-list"></div><button class="hud-btn" style="width:100%;margin-top:8px;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="gacha-modal"><div class="modal-box"><h3>🎰 Altar Gacha Dewa (Emas: <span id="gacha-gold">250</span> 💰)</h3><div class="gacha-card"><button class="mini-btn" onclick="rollGacha(1)">Gacha 1x (50 💰)</button> <button class="mini-btn blue" onclick="rollGacha(5)">Gacha 5x (220 💰)</button></div><div id="gacha-result" style="font-size:11px;color:#00f5d4;text-align:center;margin-bottom:6px;"></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="daily-modal"><div class="modal-box"><h3>📅 Absen Harian 7 Hari (Hari ke-<span id="daily-day-num">1</span>)</h3><div class="daily-grid" id="daily-grid"></div><button class="mini-btn equipped" style="width:100%;padding:8px;margin-bottom:6px;" onclick="claimDailyLogin()">🎁 Klaim Hadiah</button><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="profile-modal"><div class="modal-box"><h3>👤 Profil Pendekar</h3><div style="background:#020617;border:1px solid #334155;padding:5px 8px;border-radius:6px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:10px;"><span>ID Kamu: <b style="color:#00f5d4;" id="my-display-id">-</b></span><button class="mini-btn blue" onclick="navigator.clipboard&&navigator.clipboard.writeText(playerId);showLog('📋 ID disalin!');">Salin ID</button></div><input type="text" id="prof-name-in" class="text-in" placeholder="Ubah Nama..."><button class="mini-btn equipped" style="width:100%;margin-bottom:6px;" onclick="const n=document.getElementById('prof-name-in').value.trim();if(n){player.name=n;saveCurrentAccount();updateHUD();}closeModals();">💾 Simpan Nama</button><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="guild-modal"><div class="modal-box"><h3>🏯 Balai Sekte</h3><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="text" id="guild-input" class="text-in" style="margin:0;" placeholder="Nama Sekte..."><button class="mini-btn" onclick="const g=document.getElementById('guild-input').value.trim().toUpperCase();if(g){player.guild=g;saveCurrentAccount();updateHUD();closeModals();}">Gabung</button></div><button class="hud-btn" style="width:100%;" onclick="closeModals()">Tutup</button></div></div>
+<div class="modal-bg" id="settings-modal"><div class="modal-box"><h3>⚙️ Pengaturan Grafik 3D & Akun</h3><div class="row-item"><span><b>Kualitas Grafik</b></span><div><button class="mini-btn blue" onclick="setGfx('low')">Rendah</button> <button class="mini-btn" onclick="setGfx('med')">Normal</button> <button class="mini-btn equipped" onclick="setGfx('high')">Tinggi Realistis</button></div></div><div class="row-item"><span><b>Ganti Akun</b></span><button class="mini-btn blue" onclick="switchToAccountScreen()">🔄 Kelola Akun</button></div><button class="hud-btn" style="width:100%;margin-top:8px;" onclick="closeModals()">Tutup</button></div></div>
+
+<script src="https://cloudflare.com"></script>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
+
+<script>
+const firebaseConfig = {
+  // apiKey: "AIzaSy...",
+  // databaseURL: "https://firebaseio.com"
+};
+let db = null, auth = null, playerId = 'p_' + Math.floor(Math.random()*999999);
+if (firebaseConfig.databaseURL) { firebase.initializeApp(firebaseConfig); db = firebase.database(); if (firebase.auth) auth = firebase.auth(); }
+
+const HERO_PRESETS = {
+  wanglin: { name: 'Wang Lin', gender: 'M', weapon: 'sword', robe: 0x0f172a, emi: 0x1e3a8a, top: 0x1e293b, hair: 0xf8fafc, emoji: '🗡️' },
+  spearman: { name: 'Ksatria Tombak', gender: 'M', weapon: 'spear', robe: 0x1e1b4b, emi: 0x4338ca, top: 0x312e81, hair: 0xfde047, emoji: '🔱' },
+  xuner: { name: "Dewi Xun'er", gender: 'F', weapon: 'sword', robe: 0xf43f5e, emi: 0x881337, top: 0xfda4af, hair: 0x3b0764, emoji: '🌸' },
+  limuwan: { name: 'Ratu Li Muwan', gender: 'F', weapon: 'sword', robe: 0xe0f2fe, emi: 0x0284c7, top: 0xbae6fd, hair: 0xffffff, emoji: '❄️' },
+  medusa: { name: 'Ratu Medusa', gender: 'F', weapon: 'sword', robe: 0x991b1b, emi: 0xd97706, top: 0xfbbf24, hair: 0x450a0a, emoji: '🔥' },
+  moonfairy: { name: 'Peri Bulan', gender: 'F', weapon: 'spear', robe: 0x3b0764, emi: 0x7e22ce, top: 0xd8b4fe, hair: 0xf3e8ff, emoji: '🌙' }
+};
+const WEAPON_SKINS = {
+  jade_sword: { id: 'jade_sword', name: '🗡️ Pedang Giok Langit', type: 'sword', bonusAtk: 15, color: 0x00f5d4, slash: 0x00f5d4 },
+  blood_sword: { id: 'blood_sword', name: '🩸 Pedang Iblis Wang Lin', type: 'sword', bonusAtk: 55, color: 0xff0044, slash: 0xff1e56 },
+  thunder_sword: { id: 'thunder_sword', name: '⚡ Pedang Petir Langit', type: 'sword', bonusAtk: 65, color: 0x38bdf8, slash: 0x7dd3fc },
+  sun_sword: { id: 'sun_sword', name: '☀️ Pedang Kaisar Matahari', type: 'sword', bonusAtk: 85, color: 0xfbbf24, slash: 0xfde047 },
+  dragon_spear: { id: 'dragon_spear', name: '🔱 Tombak Naga Emas', type: 'spear', bonusAtk: 60, color: 0xfbbf24, slash: 0xf59e0b },
+  frost_spear: { id: 'frost_spear', name: '❄️ Tombak Kristal Salju', type: 'spear', bonusAtk: 78, color: 0x00f5d4, slash: 0xe0f2fe }
+};
+const SKINS = {
+  default: { id: 'default', name: 'Jubah Bawaan Karakter', bonusAtk: 0, robe: null, isArmor: false, matchWeapon: null },
+  wanglin_god: { id: 'wanglin_god', name: '🩸 Zirah Dewa Kuno Wang Lin', bonusAtk: 95, robe: 0x090d16, emi: 0x7f1d1d, top: 0xb91c1c, hair: 0xffffff, armorCol: 0xef4444, isArmor: true, matchWeapon: 'blood_sword' },
+  tangsan_armor: { id: 'tangsan_armor', name: '🛡️ Zirah Dewa Laut Tang San', bonusAtk: 85, robe: 0x1d4ed8, emi: 0x1e3a8a, top: 0xfbbf24, hair: 0x1e293b, armorCol: 0xfbbf24, isArmor: true, matchWeapon: 'dragon_spear' },
+  xiaoyan_armor: { id: 'xiaoyan_armor', name: '🔥 Zirah Kaisar Api Xiao Yan', bonusAtk: 90, robe: 0x090d16, emi: 0x991b1b, top: 0xdc2626, hair: 0x0f172a, armorCol: 0xf97316, isArmor: true, matchWeapon: 'sun_sword' },
+  shihao_dragon: { id: 'shihao_dragon', name: '🐉 Zirah Kaisar Huang Shi Hao', bonusAtk: 115, robe: 0x78350f, emi: 0xb45309, top: 0xfde047, hair: 0x1e293b, armorCol: 0xfbbf24, isArmor: true, matchWeapon: 'sun_sword' },
+  xuner_lotus: { id: 'xuner_lotus', name: "🌸 Gaun Zirah Dewi Xun'er", bonusAtk: 85, robe: 0xf43f5e, emi: 0x9d174d, top: 0xfbcfe8, hair: 0x3b0764, armorCol: 0xfde047, isArmor: true, matchWeapon: 'jade_sword' },
+  ice_emperor: { id: 'ice_emperor', name: '❄️ Zirah Kristal Salju Li Muwan', bonusAtk: 90, robe: 0xe0f2fe, emi: 0x0284c7, top: 0x7dd3fc, hair: 0xf0f9ff, armorCol: 0xe0f2fe, isArmor: true, matchWeapon: 'frost_spear' },
+  phoenix_goddess: { id: 'phoenix_goddess', name: '🔥 Gaun Zirah Ratu Medusa', bonusAtk: 105, robe: 0xbe123c, emi: 0xf59e0b, top: 0xfde047, hair: 0x4c0519, armorCol: 0xfbbf24, isArmor: true, matchWeapon: 'sun_sword' }
+};
+const AURAS = {
+  jade_qi: { id: 'jade_qi', name: '🌿 Aura Qi Giok Dasar', reqLv: 1, bonusAtk: 10, bonusCp: 150, mainCol: 0x00f5d4, style: 'ring' },
+  player_step: { id: 'player_step', name: '✨ Aura Pemain Bertahap', reqLv: 50, bonusAtk: 60, bonusCp: 800, mainCol: 0x34d399, style: 'ring' },
+  player_tier: { id: 'player_tier', name: '⚡ Aura Pemain Tingkat', reqLv: 100, bonusAtk: 120, bonusCp: 1600, mainCol: 0x38bdf8, style: 'gyro' },
+  king_blofer: { id: 'king_blofer', name: '🩸 Aura King Blofer', reqLv: 200, bonusAtk: 200, bonusCp: 3000, mainCol: 0xf43f5e, style: 'god_orbs' },
+  trifpirg_king: { id: 'trifpirg_king', name: '🔥 Aura Trifpirg King', reqLv: 300, bonusAtk: 320, bonusCp: 5000, mainCol: 0xf97316, style: 'wings' },
+  brilioght: { id: 'brilioght', name: '☀️ Aura Brilioght', reqLv: 400, bonusAtk: 480, bonusCp: 8000, mainCol: 0xfef08a, style: 'supreme' },
+  dark_king: { id: 'dark_king', name: '🌑 Aura Raja Kegelapan', reqLv: 500, bonusAtk: 750, bonusCp: 15000, mainCol: 0xdc2626, style: 'supreme' }
+};
+const PET_SKINS = { jade_dragon: { id: 'jade_dragon', name: 'Naga Giok Hijau', color: 0x10b981, emissive: 0x064e3b }, blood_dragon: { id: 'blood_dragon', name: '🩸 Skin Naga Darah', color: 0xdc2626, emissive: 0x7f1d1d }, gold_dragon: { id: 'gold_dragon', name: '👑 Skin Naga Emas', color: 0xfbbf24, emissive: 0xb45309 } };
+const PET_RANKS = [
+  { idx: 0, code: 'C', name: 'Rank C', mult: 1.0, cpBonus: 150, costGold: 0 },
+  { idx: 1, code: 'B', name: 'Rank B', mult: 1.5, cpBonus: 400, costGold: 200 },
+  { idx: 2, code: 'A', name: 'Rank A', mult: 2.2, cpBonus: 900, costGold: 450 },
+  { idx: 3, code: 'A1', name: 'Rank A1', mult: 3.2, cpBonus: 1800, costGold: 900 },
+  { idx: 4, code: 'A2', name: 'Rank A2', mult: 4.5, cpBonus: 3200, costGold: 1600 },
+  { idx: 5, code: 'A3', name: 'Rank A3', mult: 6.2, cpBonus: 5500, costGold: 2800 },
+  { idx: 6, code: 'RAJA', name: '👑 RANK RAJA', mult: 9.0, cpBonus: 10000, costGold: 5000 }
+];
+const MOUNTS = { fly_sword: { id: 'fly_sword', name: '🗡️ Pedang Terbang', speedMult: 1.55, bonusCp: 300 }, gold_dragon_mount: { id: 'gold_dragon_mount', name: '🐉 Naga Awan Emas', speedMult: 1.85, bonusCp: 850 }, fire_lotus: { id: 'fire_lotus', name: '🌺 Teratai Api', speedMult: 1.75, bonusCp: 700 } };
+const GEAR_TYPES = [ { key: 'helm', name: '🪖 Helm Langit', statType: 'HP', baseVal: 40, stepVal: 55 }, { key: 'armor', name: '🥋 Baju Zirah', statType: 'HP', baseVal: 60, stepVal: 80 }, { key: 'glove', name: '🧤 Sarung Tangan', statType: 'ATK', baseVal: 8, stepVal: 14 }, { key: 'boots', name: '👢 Sepatu Angin', statType: 'ATK', baseVal: 6, stepVal: 11 } ];
+const DUNGEON_TIERS = [
+  { tier: 1, name: '🌿 Lembah Qi Dasar', reqLv: 1, reqGear: 1, hpMult: 1, rewardMult: 1, bg: 0x070b19, mobCol: 0x10b981 },
+  { tier: 2, name: '🪨 Gua Batu Giok', reqLv: 50, reqGear: 2, hpMult: 4, rewardMult: 2, bg: 0x0c1917, mobCol: 0x34d399 },
+  { tier: 3, name: '❄️ Puncak Salju', reqLv: 200, reqGear: 3, hpMult: 12, rewardMult: 4, bg: 0x081c2e, mobCol: 0x38bdf8 },
+  { tier: 4, name: '🔥 Kawah Api', reqLv: 500, reqGear: 4, hpMult: 30, rewardMult: 7, bg: 0x240b0b, mobCol: 0xf97316 },
+  { tier: 5, name: '⚡ Jurang Petir', reqLv: 1200, reqGear: 5, hpMult: 75, rewardMult: 12, bg: 0x170b2e, mobCol: 0xc084fc },
+  { tier: 6, name: '🩸 Lautan Darah', reqLv: 2500, reqGear: 6, hpMult: 180, rewardMult: 20, bg: 0x2b050d, mobCol: 0xff0044 },
+  { tier: 7, name: '🌌 Dimensi Void', reqLv: 4000, reqGear: 7, hpMult: 400, rewardMult: 35, bg: 0x120626, mobCol: 0xa855f7 },
+  { tier: 8, name: '🐉 Sarang Naga', reqLv: 6000, reqGear: 8, hpMult: 900, rewardMult: 60, bg: 0x1f1605, mobCol: 0xfbbf24 },
+  { tier: 9, name: '👑 Istana Iblis', reqLv: 8000, reqGear: 9, hpMult: 2000, rewardMult: 100, bg: 0x240818, mobCol: 0xf43f5e },
+  { tier: 10, name: '☀️ Alam Dewa', reqLv: 9500, reqGear: 10, hpMult: 5000, rewardMult: 180, bg: 0x1e1b0a, mobCol: 0xfef08a }
+];
+const DAILY_REWARDS = [
+  { day: 1, label: '💰 150 Emas', apply: () => { player.gold += 150; } },
+  { day: 2, label: '👘 Zirah Salju', apply: () => { if(!player.ownedSkins.includes('ice_emperor')) player.ownedSkins.push('ice_emperor'); equipMatchedSkinAndWeapon('ice_emperor'); } },
+  { day: 3, label: '⚡ Pedang Petir', apply: () => { player.equippedWeapon='thunder_sword'; rebuildMyHero(); } },
+  { day: 4, label: '🪙 800 Perak', apply: () => { player.silver = (player.silver||0) + 800; } },
+  { day: 5, label: '🐉 Naga Darah', apply: () => { player.petSkin='blood_dragon'; rebuildMyHero(); } },
+  { day: 6, label: '🌺 Teratai Api', apply: () => { player.equippedMount='fire_lotus'; player.isRiding=true; rebuildMyHero(); } },
+  { day: 7, label: '👑 Zirah Wang Lin', apply: () => { player.gold += 500; if(!player.ownedSkins.includes('wanglin_god')) player.ownedSkins.push('wanglin_god'); equipMatchedSkinAndWeapon('wanglin_god'); } }
+];
